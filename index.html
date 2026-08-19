@@ -1,0 +1,831 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Carrera de Licenciamiento de Software</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      background-color: #090a10;
+      color: #fff;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      min-height: 100dvh;
+      padding: 10px;
+      overflow-x: hidden;
+    }
+
+    .game-container {
+      width: 100%;
+      max-width: 900px;
+      background: #11121c;
+      border-radius: 12px;
+      padding: 15px;
+      box-shadow: 0 0 30px rgba(0, 242, 254, 0.15);
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .hud {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #1a1c29;
+      padding: 10px;
+      border-radius: 8px;
+      border: 1px solid #2a2d42;
+      font-size: 13px;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .hud-controls {
+      display: flex;
+      gap: 8px;
+      width: 100%;
+      justify-content: flex-end;
+    }
+
+    .hud-item span {
+      color: #00f2fe;
+      font-weight: bold;
+    }
+
+    .btn-fullscreen {
+      background: #00f2fe;
+      color: #000;
+      border: none;
+      padding: 6px 10px;
+      border-radius: 6px;
+      font-weight: bold;
+      font-size: 12px;
+      cursor: pointer;
+      transition: transform 0.1s ease;
+      flex: 1;
+      max-width: 140px;
+    }
+
+    .btn-fullscreen:active {
+      transform: scale(0.96);
+    }
+
+    .progress-container {
+      width: 100%;
+      height: 6px;
+      background: #1a1c29;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #00f2fe, #ff0055);
+      transition: width 0.4s ease;
+    }
+
+    .status-banner {
+      background: #1a1c29;
+      border: 1px solid #00f2fe;
+      color: #00f2fe;
+      text-align: center;
+      padding: 8px;
+      border-radius: 6px;
+      font-weight: bold;
+      font-size: 12px;
+    }
+
+    .track {
+      width: 100%;
+      height: 180px;
+      background: #1e202e;
+      border-radius: 10px;
+      border: 3px solid #3b3e54;
+      position: relative;
+      overflow: hidden;
+      box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.8);
+    }
+
+    .lane-divider {
+      position: absolute;
+      top: 50%;
+      left: 0;
+      width: 100%;
+      height: 4px;
+      background: repeating-linear-gradient(
+        90deg,
+        #fff 0px,
+        #fff 20px,
+        transparent 20px,
+        transparent 40px
+      );
+      transform: translateY(-50%);
+      opacity: 0.6;
+    }
+
+    .car {
+      position: absolute;
+      width: 85px;
+      height: 35px;
+      transition: left 1.2s cubic-bezier(0.25, 1, 0.5, 1), top 0.5s ease-in-out;
+      z-index: 3;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .f1-car {
+      width: 100%;
+      height: 100%;
+      filter: drop-shadow(0px 2px 4px rgba(0, 0, 0, 0.5));
+    }
+
+    .car-number {
+      position: absolute;
+      top: -10px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 9px;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 1px 1px 2px #000;
+      background: rgba(0, 0, 0, 0.7);
+      padding: 1px 4px;
+      border-radius: 3px;
+      z-index: 4;
+    }
+
+    .lane-top {
+      top: 25px;
+    }
+
+    .lane-bottom {
+      top: 110px;
+    }
+
+    .overtaking {
+      animation: boost 1s ease-in-out;
+    }
+
+    @keyframes boost {
+      0% { transform: scale(1); }
+      50% { transform: scale(1.12) translateY(-2px); filter: brightness(1.3); }
+      100% { transform: scale(1); }
+    }
+
+    .overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: rgba(9, 10, 16, 0.94);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      z-index: 10;
+      border-radius: 12px;
+      padding: 10px;
+    }
+
+    .overlay.transparent-bg {
+      background: rgba(9, 10, 16, 0.5);
+      backdrop-filter: blur(3px);
+      align-items: flex-end;
+      padding-bottom: 8px;
+    }
+
+    .modal-box {
+      background: #1a1c29;
+      border: 2px solid #00f2fe;
+      padding: 16px;
+      border-radius: 10px;
+      text-align: center;
+      max-width: 480px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 0 25px rgba(0, 242, 254, 0.3);
+    }
+
+    .modal-box.compact {
+      max-width: 380px;
+      padding: 12px;
+    }
+
+    .modal-box.large {
+      max-width: 650px;
+    }
+
+    .btn-action {
+      background: linear-gradient(90deg, #00f2fe, #4facfe);
+      color: #000;
+      font-weight: bold;
+      border: none;
+      padding: 12px 18px;
+      border-radius: 6px;
+      font-size: 13px;
+      cursor: pointer;
+      width: 100%;
+      transition: transform 0.1s ease;
+    }
+
+    .btn-action:active {
+      transform: scale(0.98);
+    }
+
+    .opt-btn {
+      background: #11121c;
+      color: #fff;
+      border: 1px solid #3b3e54;
+      padding: 12px;
+      border-radius: 6px;
+      text-align: left;
+      font-size: 12px;
+      line-height: 1.4;
+      cursor: pointer;
+      transition: background 0.2s, border-color 0.2s;
+      width: 100%;
+    }
+
+    .opt-btn:active:not(:disabled) {
+      background: #25283a;
+      border-color: #00f2fe;
+      color: #00f2fe;
+    }
+
+    .opt-btn:disabled {
+      opacity: 0.7;
+      cursor: default;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    @media (min-width: 601px) {
+      .hud-controls {
+        width: auto;
+      }
+      .btn-action {
+        width: auto;
+      }
+      .track {
+        height: 220px;
+      }
+      .car {
+        width: 110px;
+        height: 45px;
+      }
+      .lane-top {
+        top: 35px;
+      }
+      .lane-bottom {
+        top: 135px;
+      }
+      .opt-btn {
+        font-size: 13px;
+      }
+      .opt-btn:hover:not(:disabled) {
+        background: #25283a;
+        border-color: #00f2fe;
+        color: #00f2fe;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="game-container">
+    
+    <!-- HUD Y CONTROLES -->
+    <div class="hud">
+      <div class="hud-item">⏱️ <span id="time-display">0s</span></div>
+      <div class="hud-item">🏆 Puntos: <span id="score-display">0</span></div>
+      <div class="hud-item">📍 Pos: <span id="pos-display">4º</span></div>
+      <div class="hud-controls">
+        <button id="btn-mute" class="btn-fullscreen" style="background:#2a2d42; color:#fff;" onclick="toggleMute()">🎵 Música On</button>
+        <button class="btn-fullscreen" onclick="toggleFullScreen()">🖥️ Pantalla</button>
+      </div>
+    </div>
+
+    <!-- BARRA DE PROGRESO DE LA CARRERA -->
+    <div class="progress-container">
+      <div id="progress-bar" class="progress-bar"></div>
+    </div>
+
+    <!-- PISTA DE CARRERAS -->
+    <div class="track">
+      <div class="lane-divider"></div>
+
+      <!-- Bot 1 -->
+      <div id="car-bot1" class="car lane-top" style="left: 10px;">
+        <svg viewBox="0 0 160 60" class="f1-car">
+          <rect x="5" y="10" width="12" height="25" rx="2" fill="#111"/>
+          <path d="M 12,22 L 35,26 L 35,35 L 12,35 Z" fill="#111"/>
+          <path d="M 25,38 L 45,24 L 75,22 L 95,30 L 145,38 L 155,42 L 145,45 L 25,45 Z" fill="#ff0055"/>
+          <path d="M 50,23 Q 65,12 80,26 Z" fill="#aa0033"/>
+          <circle cx="72" cy="25" r="5" fill="#ffcc00"/>
+          <path d="M 140,40 L 158,40 L 155,46 L 138,46 Z" fill="#111"/>
+          <circle cx="38" cy="42" r="14" fill="#1a1a1a" stroke="#fff" stroke-width="1.5"/>
+          <circle cx="38" cy="42" r="7" fill="#888" stroke="#111" stroke-width="1.5"/>
+          <circle cx="125" cy="42" r="12" fill="#1a1a1a" stroke="#fff" stroke-width="1.5"/>
+          <circle cx="125" cy="42" r="6" fill="#888" stroke="#111" stroke-width="1.5"/>
+        </svg>
+        <span class="car-number">1</span>
+      </div>
+
+      <!-- Bot 2 -->
+      <div id="car-bot2" class="car lane-bottom" style="left: 10px;">
+        <svg viewBox="0 0 160 60" class="f1-car">
+          <rect x="5" y="10" width="12" height="25" rx="2" fill="#222"/>
+          <path d="M 12,22 L 35,26 L 35,35 L 12,35 Z" fill="#222"/>
+          <path d="M 25,38 L 45,24 L 75,22 L 95,30 L 145,38 L 155,42 L 145,45 L 25,45 Z" fill="#ffcc00"/>
+          <path d="M 50,23 Q 65,12 80,26 Z" fill="#222"/>
+          <circle cx="72" cy="25" r="5" fill="#ff0055"/>
+          <path d="M 140,40 L 158,40 L 155,46 L 138,46 Z" fill="#ffcc00"/>
+          <circle cx="38" cy="42" r="14" fill="#1a1a1a" stroke="#fff" stroke-width="1.5"/>
+          <circle cx="38" cy="42" r="7" fill="#888" stroke="#111" stroke-width="1.5"/>
+          <circle cx="125" cy="42" r="12" fill="#1a1a1a" stroke="#fff" stroke-width="1.5"/>
+          <circle cx="125" cy="42" r="6" fill="#888" stroke="#111" stroke-width="1.5"/>
+        </svg>
+        <span class="car-number">2</span>
+      </div>
+
+      <!-- Bot 3 -->
+      <div id="car-bot3" class="car lane-top" style="left: 10px;">
+        <svg viewBox="0 0 160 60" class="f1-car">
+          <rect x="5" y="10" width="12" height="25" rx="2" fill="#111"/>
+          <path d="M 12,22 L 35,26 L 35,35 L 12,35 Z" fill="#111"/>
+          <path d="M 25,38 L 45,24 L 75,22 L 95,30 L 145,38 L 155,42 L 145,45 L 25,45 Z" fill="#00e676"/>
+          <path d="M 50,23 Q 65,12 80,26 Z" fill="#00a152"/>
+          <circle cx="72" cy="25" r="5" fill="#fff"/>
+          <path d="M 140,40 L 158,40 L 155,46 L 138,46 Z" fill="#111"/>
+          <circle cx="38" cy="42" r="14" fill="#1a1a1a" stroke="#fff" stroke-width="1.5"/>
+          <circle cx="38" cy="42" r="7" fill="#888" stroke="#111" stroke-width="1.5"/>
+          <circle cx="125" cy="42" r="12" fill="#1a1a1a" stroke="#fff" stroke-width="1.5"/>
+          <circle cx="125" cy="42" r="6" fill="#888" stroke="#111" stroke-width="1.5"/>
+        </svg>
+        <span class="car-number">3</span>
+      </div>
+
+      <!-- Tu Auto -->
+      <div id="car-player" class="car lane-bottom" style="left: 10px;">
+        <svg viewBox="0 0 160 60" class="f1-car">
+          <rect x="5" y="10" width="12" height="25" rx="2" fill="#005c8a"/>
+          <path d="M 12,22 L 35,26 L 35,35 L 12,35 Z" fill="#005c8a"/>
+          <path d="M 25,38 L 45,24 L 75,22 L 95,30 L 145,38 L 155,42 L 145,45 L 25,45 Z" fill="#00f2fe"/>
+          <path d="M 50,23 Q 65,12 80,26 Z" fill="#00838f"/>
+          <circle cx="72" cy="25" r="5" fill="#ffcc00"/>
+          <path d="M 140,40 L 158,40 L 155,46 L 138,46 Z" fill="#005c8a"/>
+          <circle cx="38" cy="42" r="14" fill="#1a1a1a" stroke="#fff" stroke-width="1.5"/>
+          <circle cx="38" cy="42" r="7" fill="#888" stroke="#111" stroke-width="1.5"/>
+          <circle cx="125" cy="42" r="12" fill="#1a1a1a" stroke="#fff" stroke-width="1.5"/>
+          <circle cx="125" cy="42" r="6" fill="#888" stroke="#111" stroke-width="1.5"/>
+        </svg>
+        <span class="car-number">TÚ</span>
+      </div>
+    </div>
+
+    <!-- MENSAJE DE ESTADO DE LA CARRERA -->
+    <div id="status-banner" class="status-banner">🏁 Preparando la carrera...</div>
+
+    <!-- PANTALLA DE INICIO -->
+    <div id="start-screen" class="overlay">
+      <div class="modal-box">
+        <h1 style="color:#00f2fe; margin-bottom:8px; font-size:20px;">🏎️ SPEED LICENSING 🏁</h1>
+        <p style="color:#ccc; font-size:13px; margin-bottom:18px;">
+          Elige tu carril y responde las preguntas didácticas para acelerar y ganar la carrera.
+        </p>
+        <button class="btn-action" onclick="startGame()">🚦 ¡INICIAR CARRERA!</button>
+      </div>
+    </div>
+
+    <!-- PASO 1: SELECCIÓN DE CARRIL -->
+    <div id="decision-screen" class="overlay transparent-bg hidden">
+      <div class="modal-box compact">
+        <h2 style="color:#00f2fe; margin-bottom:8px; font-size:15px;">🛣️ ¡ELIGE TU CARRIL!</h2>
+        <div style="display:flex; gap:10px; flex-direction:column; margin-top:8px;">
+          <button class="btn-action" style="background:#00f2fe; color:#000;" onclick="choosePath(0)">
+            ⬆️ Carril Superior
+          </button>
+          <button class="btn-action" style="background:#ff0055; color:#fff;" onclick="choosePath(1)">
+            ⬇️ Carril Inferior
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PASO 2: MODAL DE PREGUNTAS Y RESPUESTAS -->
+    <div id="question-modal" class="overlay transparent-bg hidden">
+      <div class="modal-box large">
+        <p id="info-text" style="color:#00f2fe; font-size:11px; font-weight:bold; margin-bottom:4px; text-align:left;"></p>
+        <h3 id="question-text" style="color:#fff; margin-bottom:10px; font-size:13px; text-align:left; line-height:1.4;"></h3>
+        
+        <div id="options-container" style="display:flex; flex-direction:column; gap:8px; margin-bottom:8px;"></div>
+        
+        <div id="feedback-container" class="hidden">
+          <p id="feedback-text" style="font-size:12px; font-weight:bold; margin-bottom:8px; text-align:left; line-height:1.3;"></p>
+          <button class="btn-action" onclick="nextStep()">⏩ Siguiente Tramo</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- PANTALLA FINAL -->
+    <div id="end-screen" class="overlay hidden">
+      <div class="modal-box">
+        <h1 style="color:#00f2fe; margin-bottom:8px; font-size:20px;">🏁 FIN DE LA CARRERA 🏁</h1>
+        <h2 id="res-pos" style="color:#ff0055; font-size:24px; margin-bottom:12px;">1º Puesto</h2>
+        <div style="background:#11121c; padding:12px; border-radius:8px; margin-bottom:12px; text-align:left; font-size:13px; line-height:1.5;">
+          <p>✅ Correctas: <strong id="res-correct" style="color:#00f2fe;">0</strong> / 4</p>
+          <p>❌ Incorrectas: <strong id="res-wrong" style="color:#ff0055;">0</strong></p>
+          <p>⏱️ Tiempo Total: <strong id="res-time" style="color:#fff;">0s</strong></p>
+          <p>🏆 Puntuación: <strong id="res-score" style="color:#00f2fe;">0</strong></p>
+        </div>
+        <button class="btn-action" onclick="resetGame()">🔄 JUGAR DE NUEVO</button>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    let currentStep = 0;
+    let score = 0;
+    let timeSeconds = 0;
+    let timerInterval = null;
+    let correctCount = 0;
+    let wrongCount = 0;
+    let isMuted = false;
+
+    // Estado de posiciones iniciales (%)
+    let posPlayer = 10;
+    let posBot1 = 40;
+    let posBot2 = 30;
+    let posBot3 = 20;
+
+    // REPRODUCTOR DE MÚSICA SINTETIZADA DYNAMICA
+    let audioCtx = null;
+    let musicInterval = null;
+    let musicStep = 0;
+
+    function initAudio() {
+      if (!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      if (audioCtx.state === 'suspended') {
+        audioCtx.resume();
+      }
+    }
+
+    function startRaceMusic() {
+      initAudio();
+      if (musicInterval) clearInterval(musicInterval);
+
+      const bassNotes = [110, 110, 130.81, 110, 146.83, 130.81, 110, 98.00]; // La, Do, Re...
+      const synthNotes = [220, 0, 293.66, 329.63, 0, 392.00, 329.63, 293.66];
+
+      musicInterval = setInterval(() => {
+        if (isMuted || !audioCtx) return;
+
+        const now = audioCtx.currentTime;
+        
+        // Bajo rítmico
+        const bassFreq = bassNotes[musicStep % bassNotes.length];
+        if (bassFreq > 0) {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(bassFreq, now);
+          
+          gain.gain.setValueAtTime(0.12, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.12);
+
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(now);
+          osc.stop(now + 0.13);
+        }
+
+        // Sintetizador
+        const leadFreq = synthNotes[musicStep % synthNotes.length];
+        if (leadFreq > 0) {
+          const osc2 = audioCtx.createOscillator();
+          const gain2 = audioCtx.createGain();
+          osc2.type = 'square';
+          osc2.frequency.setValueAtTime(leadFreq, now);
+
+          gain2.gain.setValueAtTime(0.06, now);
+          gain2.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+
+          osc2.connect(gain2);
+          gain2.connect(audioCtx.destination);
+          osc2.start(now);
+          osc2.stop(now + 0.16);
+        }
+
+        // Percusión (Batería Hi-Hat)
+        if (musicStep % 2 === 0) {
+          const bufferSize = audioCtx.sampleRate * 0.03;
+          const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < bufferSize; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+          const noise = audioCtx.createBufferSource();
+          noise.buffer = buffer;
+          const noiseGain = audioCtx.createGain();
+          noiseGain.gain.setValueAtTime(0.04, now);
+          noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.03);
+          noise.connect(noiseGain);
+          noiseGain.connect(audioCtx.destination);
+          noise.start(now);
+        }
+
+        musicStep++;
+      }, 130); // Tiempo de tempo rápido estilo arcade
+    }
+
+    function stopRaceMusic() {
+      if (musicInterval) {
+        clearInterval(musicInterval);
+        musicInterval = null;
+      }
+    }
+
+    const questions = [
+      {
+        info: "Tema 1: Concepto Básico",
+        question: "Estás armando una estación de trabajo. Ya compraste la pantalla, el procesador y el teclado, pero al encender el equipo no funciona porque le falta la parte intangible: los programas e instrucciones. ¿Cómo se denomina formalmente este elemento imperceptible?",
+        options: [
+          "1. Software: el soporte lógico e intangible que permite a la computadora ejecutar tareas.",
+          "2. Hardware: la parte física y los circuitos del computador.",
+          "3. Firmware de fábrica: la garantía digital que da la tienda."
+        ],
+        answer: 0,
+        feedback: "¡Excelente! El software es todo el conjunto de programas e instrucciones intangibles que hacen funcionar el hardware."
+      },
+      {
+        info: "Tema 2: Marco Legal",
+        question: "Un cliente te entrega un programa para su empresa, pero antes te pide firmar un documento legal donde se especifican las reglas de uso, cuántos usuarios pueden instalarlo y las restricciones de copia. ¿De qué acuerdo estamos hablando?",
+        options: [
+          "1. Licencia de software.",
+          "2. Contrato de mantenimiento físico.",
+          "3. Certificado de garantía de hardware."
+        ],
+        answer: 0,
+        feedback: "¡Muy bien! La licencia de software es el contrato legal que otorga permisos y limita el uso de un programa."
+      },
+      {
+        info: "Tema 3: Clasificación de Licencias",
+        question: "Estás comparando dos programas: uno te prohíbe ver su código fuente y te cobra por usuario, mientras que el otro te permite ver el código, modificarlo y compartirlo libremente con otros. ¿A qué concepto del desarrollo corresponde esta distinción?",
+        options: [
+          "1. Tipos de licencias (Propietarias / Privativas vs. Código Abierto / Libres).",
+          "2. Categorías de mantenimiento informático.",
+          "3. Marcas comerciales de procesadores."
+        ],
+        answer: 0,
+        feedback: "¡Gran maniobra! Las licencias se clasifican según la libertad que otorgan sobre el código fuente (libres, propietarias, copyleft, comercial, etc.)."
+      },
+      {
+        info: "Tema 4: Toma de Decisiones Técnicas",
+        question: "Un equipo de desarrollo va a crear una aplicación con un presupuesto inicial bajo. Necesitan adaptar el código a sus necesidades y colaborar con otros programadores para solucionar errores rápido. ¿Qué tipo de licencia es la más adecuada y por qué?",
+        options: [
+          "1. Código Abierto / Libre (Open Source / GPL), porque permite modificar el código, reduce costos de licencias y fomenta la colaboración.",
+          "2. Licencia Propietaria Comercial, porque bloquea el código fuente a terceros.",
+          "3. Licencia Demo (Shareware), porque es de prueba y se deshabilita en 30 días."
+        ],
+        answer: 0,
+        feedback: "¡Cruzaste la meta! Las licencias abiertas son la mejor opción para reducir costos iniciales, personalizar el código y escalar el proyecto comunitariamente."
+      }
+    ];
+
+    function startGame() {
+      document.getElementById('start-screen').classList.add('hidden');
+      resetGameStats();
+      startTimer();
+      startRaceMusic();
+      showDecisionScreen();
+    }
+
+    function resetGameStats() {
+      currentStep = 0;
+      score = 0;
+      correctCount = 0;
+      wrongCount = 0;
+      posPlayer = 10;
+      posBot1 = 40;
+      posBot2 = 30;
+      posBot3 = 20;
+      document.getElementById('score-display').innerText = '0';
+      updatePositionsSmoothly();
+    }
+
+    function startTimer() {
+      timeSeconds = 0;
+      clearInterval(timerInterval);
+      timerInterval = setInterval(() => {
+        timeSeconds++;
+        document.getElementById('time-display').innerText = `${timeSeconds}s`;
+      }, 1000);
+    }
+
+    function showDecisionScreen() {
+      if (currentStep >= questions.length) {
+        endGame();
+        return;
+      }
+      updateBanner(`🏁 TRAMO ${currentStep + 1} DE 4: Elige tu carril`);
+      document.getElementById('decision-screen').classList.remove('hidden');
+    }
+
+    function choosePath(laneIndex) {
+      document.getElementById('decision-screen').classList.add('hidden');
+      
+      const playerCar = document.getElementById('car-player');
+      if (laneIndex === 0) {
+        playerCar.classList.remove('lane-bottom');
+        playerCar.classList.add('lane-top');
+        updateBanner("🏎️ Te has cambiado al Carril Superior...");
+      } else {
+        playerCar.classList.remove('lane-top');
+        playerCar.classList.add('lane-bottom');
+        updateBanner("🏎️ Te has cambiado al Carril Inferior...");
+      }
+
+      setTimeout(() => {
+        showQuestion();
+      }, 1200);
+    }
+
+    function showQuestion() {
+      updateBanner("❓ Responde correctamente para acelerar");
+      const q = questions[currentStep];
+      document.getElementById('info-text').innerText = q.info;
+      document.getElementById('question-text').innerText = q.question;
+      
+      const optsContainer = document.getElementById('options-container');
+      optsContainer.innerHTML = '';
+
+      q.options.forEach((optText, idx) => {
+        const btn = document.createElement('button');
+        btn.className = 'opt-btn';
+        btn.innerText = optText;
+        btn.onclick = () => selectOption(idx);
+        optsContainer.appendChild(btn);
+      });
+
+      document.getElementById('feedback-container').classList.add('hidden');
+      document.getElementById('question-modal').classList.remove('hidden');
+    }
+
+    function selectOption(selectedIndex) {
+      const q = questions[currentStep];
+      const btns = document.querySelectorAll('.opt-btn');
+      btns.forEach(b => b.disabled = true);
+
+      const fbText = document.getElementById('feedback-text');
+      document.getElementById('question-modal').classList.add('hidden');
+
+      if (selectedIndex === q.answer) {
+        score += 100;
+        correctCount++;
+        fbText.style.color = '#00f2fe';
+        fbText.innerText = "✅ " + q.feedback;
+        updateBanner("🔥 ¡CORRECTO! Tu auto acelera...");
+        
+        posPlayer = Math.min(100, posPlayer + 25);
+        posBot1 = Math.min(100, posBot1 + 8);
+        posBot2 = Math.min(100, posBot2 + 8);
+        
+        triggerOvertake(document.getElementById('car-player'));
+      } else {
+        wrongCount++;
+        fbText.style.color = '#ff0055';
+        fbText.innerText = "❌ Incorrecto. Pierdes terreno.";
+        updateBanner("⚠️ ¡ERROR! Pierdes velocidad...");
+        
+        posPlayer = Math.max(5, posPlayer - 10);
+        posBot1 = Math.min(100, posBot1 + 20);
+        posBot2 = Math.min(100, posBot2 + 20);
+        posBot3 = Math.min(100, posBot3 + 20);
+      }
+
+      document.getElementById('score-display').innerText = score;
+      updatePositionsSmoothly();
+
+      setTimeout(() => {
+        document.getElementById('feedback-container').classList.remove('hidden');
+        document.getElementById('question-modal').classList.remove('hidden');
+      }, 1500);
+    }
+
+    function triggerOvertake(carElement) {
+      carElement.classList.add('overtaking');
+      setTimeout(() => carElement.classList.remove('overtaking'), 1000);
+    }
+
+    function updatePositionsSmoothly() {
+      const track = document.querySelector('.track');
+      const carWidthOffset = window.innerWidth <= 600 ? 95 : 130; 
+      const trackWidth = Math.max(100, track.clientWidth - carWidthOffset); 
+
+      const playerCar = document.getElementById('car-player');
+      const bot1 = document.getElementById('car-bot1');
+      const bot2 = document.getElementById('car-bot2');
+      const bot3 = document.getElementById('car-bot3');
+
+      const pxPlayer = (posPlayer / 100) * trackWidth + 10;
+      const pxBot1 = (posBot1 / 100) * trackWidth + 10;
+      const pxBot2 = (posBot2 / 100) * trackWidth + 10;
+      const pxBot3 = (posBot3 / 100) * trackWidth + 10;
+
+      playerCar.style.left = `${pxPlayer}px`;
+      setTimeout(() => { bot1.style.left = `${pxBot1}px`; }, 100);
+      setTimeout(() => { bot2.style.left = `${pxBot2}px`; }, 200);
+      setTimeout(() => { bot3.style.left = `${pxBot3}px`; }, 300);
+
+      updateProgress();
+      calculatePositions();
+    }
+
+    window.addEventListener('resize', updatePositionsSmoothly);
+
+    function updateBanner(msg) {
+      document.getElementById('status-banner').innerText = msg;
+    }
+
+    function updateProgress() {
+      const progress = ((currentStep + 1) / questions.length) * 100;
+      document.getElementById('progress-bar').style.width = `${progress}%`;
+    }
+
+    function calculatePositions() {
+      const cars = [
+        { id: 'player', pos: posPlayer },
+        { id: 'bot1', pos: posBot1 },
+        { id: 'bot2', pos: posBot2 },
+        { id: 'bot3', pos: posBot3 }
+      ];
+
+      cars.sort((a, b) => b.pos - a.pos);
+      const playerRank = cars.findIndex(c => c.id === 'player') + 1;
+      document.getElementById('pos-display').innerText = `${playerRank}º`;
+    }
+
+    function nextStep() {
+      document.getElementById('question-modal').classList.add('hidden');
+      currentStep++;
+      showDecisionScreen();
+    }
+
+    function endGame() {
+      clearInterval(timerInterval);
+      stopRaceMusic();
+      document.getElementById('res-correct').innerText = correctCount;
+      document.getElementById('res-wrong').innerText = wrongCount;
+      document.getElementById('res-time').innerText = `${timeSeconds}s`;
+      document.getElementById('res-score').innerText = score;
+
+      const playerRank = document.getElementById('pos-display').innerText;
+      document.getElementById('res-pos').innerText = `${playerRank} Puesto`;
+
+      document.getElementById('end-screen').classList.remove('hidden');
+    }
+
+    function resetGame() {
+      document.getElementById('end-screen').classList.add('hidden');
+      startGame();
+    }
+
+    function toggleMute() {
+      isMuted = !isMuted;
+      document.getElementById('btn-mute').innerText = isMuted ? '🔇 Música Off' : '🎵 Música On';
+      if (!isMuted && !musicInterval) {
+        startRaceMusic();
+      }
+    }
+
+    function toggleFullScreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        if (document.exitFullscreen) {
+          document.exitFullscreen();
+        }
+      }
+    }
+  </script>
+</body>
+</html>
